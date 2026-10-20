@@ -1,66 +1,52 @@
-import { ScrollView, Text, StyleSheet } from 'react-native';
-import Botao from '../components/Botao';
+import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import CardLicao from '../components/CardLicao';
 
-export default function JornadaScreen({ aoVoltar, aoAbrirLicao }) {
+export default function JornadaScreen({ aoAbrirLicao }) {
   const licoes = [
-    { id: 1, titulo: 'Introdução ao Python', status: 'concluida' },
-    { id: 2, titulo: 'Variáveis e dados', status: 'disponivel' },
-    { id: 3, titulo: 'Operadores matemáticos', status: 'bloqueada' },
+    { id: 1, titulo: 'Introdução ao Python', status: 'perfeita' },
+    { id: 2, titulo: 'Variáveis e dados', status: 'concluida' },
+    { id: 3, titulo: 'Operadores matemáticos', status: 'disponivel' },
     { id: 4, titulo: 'Entrada de dados', status: 'bloqueada' },
     { id: 5, titulo: 'Desafio final', status: 'bloqueada' },
   ];
 
   return (
-    <ScrollView
-      style={styles.scroll}
-      contentContainerStyle={styles.container}
-    >
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.mundo}>MUNDO 1</Text>
       <Text style={styles.titulo}>Vale das Variáveis</Text>
-
-      <Text style={styles.subtitulo}>
-        Sua jornada no Python começa aqui!
-      </Text>
+      <Text style={styles.subtitulo}>Aprenda os fundamentos de Python!</Text>
 
       {licoes.map((licao) => (
         <CardLicao
           key={licao.id}
           titulo={licao.titulo}
           status={licao.status}
-          aoPressionar={() => aoAbrirLicao(licao.id)}
+          aoPressionar={aoAbrirLicao}
         />
       ))}
-
-      <Botao
-        titulo="Voltar"
-        onPress={aoVoltar}
-        cor="#353044"
-      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: {
-    width: '100%',
-  },
   container: {
     padding: 20,
-    alignItems: 'center',
-    flexGrow: 1,
-    justifyContent: 'center',
+    paddingBottom: 40,
+  },
+  mundo: {
+    color: '#A78BFA',
+    fontWeight: 'bold',
   },
   titulo: {
-    color: '#FFFFFF',
+    color: '#fff',
     fontSize: 26,
     fontWeight: 'bold',
-    textAlign: 'center',
+    marginTop: 10,
   },
   subtitulo: {
     color: '#C4B5FD',
-    fontSize: 16,
+    fontSize: 15,
     marginTop: 10,
     marginBottom: 25,
-    textAlign: 'center',
   },
 });
