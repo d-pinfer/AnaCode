@@ -1,11 +1,11 @@
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { Text, ScrollView, StyleSheet } from 'react-native';
 import CardLicao from '../components/CardLicao';
 
 export default function JornadaScreen({ aoAbrirLicao }) {
   const licoes = [
     { id: 1, titulo: 'Introdução ao Python', status: 'perfeita' },
-    { id: 2, titulo: 'Variáveis e dados', status: 'concluida' },
-    { id: 3, titulo: 'Operadores matemáticos', status: 'disponivel' },
+    { id: 2, titulo: 'Variáveis e dados', status: 'disponivel' },
+    { id: 3, titulo: 'Operadores matemáticos', status: 'bloqueada' },
     { id: 4, titulo: 'Entrada de dados', status: 'bloqueada' },
     { id: 5, titulo: 'Desafio final', status: 'bloqueada' },
   ];
@@ -14,7 +14,9 @@ export default function JornadaScreen({ aoAbrirLicao }) {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.mundo}>MUNDO 1</Text>
       <Text style={styles.titulo}>Vale das Variáveis</Text>
-      <Text style={styles.subtitulo}>Aprenda os fundamentos de Python!</Text>
+      <Text style={styles.subtitulo}>
+        Aprenda os fundamentos de Python!
+      </Text>
 
       {licoes.map((licao) => (
         <CardLicao
@@ -32,20 +34,22 @@ const styles = StyleSheet.create({
   container: {
     padding: 20,
     paddingBottom: 40,
+    backgroundColor: '#FFF9F1',
   },
   mundo: {
-    color: '#A78BFA',
+    color: '#348F75',
+    fontSize: 14,
     fontWeight: 'bold',
   },
   titulo: {
-    color: '#fff',
-    fontSize: 26,
+    color: '#263D39',
+    fontSize: 28,
     fontWeight: 'bold',
     marginTop: 10,
   },
   subtitulo: {
-    color: '#C4B5FD',
-    fontSize: 15,
+    color: '#647873',
+    fontSize: 16,
     marginTop: 10,
     marginBottom: 25,
   },

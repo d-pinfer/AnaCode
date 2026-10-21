@@ -1,4 +1,4 @@
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, StatusBar } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -15,7 +15,9 @@ const Stack = createNativeStackNavigator();
 function Inicio({ navigation }) {
   return (
     <View style={styles.centro}>
-      <InicioScreen aoIniciar={() => navigation.navigate('Jornada')} />
+      <InicioScreen
+        aoIniciar={() => navigation.navigate('Jornada')}
+      />
     </View>
   );
 }
@@ -53,11 +55,15 @@ function MenuAbas() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: '#A78BFA',
-        tabBarInactiveTintColor: '#999',
-        tabBarStyle: { backgroundColor: '#242037' },
-        sceneStyle: { backgroundColor: '#151329' },
-
+        tabBarActiveTintColor: '#348F75',
+        tabBarInactiveTintColor: '#647873',
+        tabBarStyle: {
+          backgroundColor: '#FFFFFF',
+          borderTopColor: '#E5EBE5',
+        },
+        sceneStyle: {
+          backgroundColor: '#FFF9F1',
+        },
         tabBarIcon: ({ color, size }) => (
           <Ionicons
             name={icones[route.name]}
@@ -67,10 +73,18 @@ function MenuAbas() {
         ),
       })}
     >
-      <Tab.Screen name="Inicio" component={Inicio} options={{ title: 'Início' }} />
+      <Tab.Screen
+        name="Inicio"
+        component={Inicio}
+        options={{ title: 'Início' }}
+      />
       <Tab.Screen name="Jornada" component={Jornada} />
       <Tab.Screen name="Arena" component={Arena} />
-      <Tab.Screen name="Colecao" component={Colecao} options={{ title: 'Coleção' }} />
+      <Tab.Screen
+        name="Colecao"
+        component={Colecao}
+        options={{ title: 'Coleção' }}
+      />
       <Tab.Screen name="Perfil" component={Perfil} />
     </Tab.Navigator>
   );
@@ -79,11 +93,14 @@ function MenuAbas() {
 export default function App() {
   return (
     <NavigationContainer>
+      <StatusBar barStyle="dark-content" />
+
       <Stack.Navigator
         screenOptions={{
-          contentStyle: { backgroundColor: '#151329' },
-          headerStyle: { backgroundColor: '#151329' },
-          headerTintColor: '#fff',
+          contentStyle: { backgroundColor: '#FFF9F1' },
+          headerStyle: { backgroundColor: '#FFF9F1' },
+          headerTintColor: '#263D39',
+          headerTitleStyle: { fontWeight: 'bold' },
         }}
       >
         <Stack.Screen
@@ -91,10 +108,11 @@ export default function App() {
           component={MenuAbas}
           options={{ headerShown: false }}
         />
+
         <Stack.Screen
           name="Licao"
           component={LicaoScreen}
-          options={{ title: 'Lição de Python' }}
+          options={{ title: 'Anacode • Lição' }}
         />
       </Stack.Navigator>
     </NavigationContainer>
@@ -106,5 +124,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: '#FFF9F1',
   },
 });

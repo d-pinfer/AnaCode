@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, Image, ScrollView, StyleSheet } from 'react-native';
 import Botao from '../components/Botao';
 
 export default function LicaoScreen({ navigation }) {
@@ -43,6 +42,7 @@ export default function LicaoScreen({ navigation }) {
       if (resposta === perguntas[indice].correta) {
         setAcertos(acertos + 1);
       }
+
       setVerificou(true);
     } else {
       setIndice(indice + 1);
@@ -51,33 +51,41 @@ export default function LicaoScreen({ navigation }) {
     }
   }
 
+  // Tela de resultado
   if (finalizou) {
     return (
       <View style={styles.resultado}>
-        <Ionicons
-          name="trophy"
-          size={65}
-          color={gabaritou ? '#FFD700' : '#A78BFA'}
+        <Image
+          source={
+            gabaritou
+              ? require('../assets/naja/naja_empolgada.png')
+              : require('../assets/naja/naja_orgulhosa.png')
+          }
+          style={styles.najaResultado}
+          resizeMode="contain"
         />
 
         <Text style={[
           styles.titulo,
-          { color: gabaritou ? '#FFD700' : '#FFFFFF' }
+          { color: gabaritou ? '#A87928' : '#263D39' }
         ]}>
           {gabaritou ? 'PERFEITO!' : 'Lição concluída!'}
         </Text>
 
-        <Text style={styles.titulo}>
+        <Text style={styles.pontuacao}>
           {acertos} de {perguntas.length} acertos
         </Text>
 
-        <Text style={styles.xp}>
+        <Text style={[
+          styles.xp,
+          { color: gabaritou ? '#A87928' : '#348F75' }
+        ]}>
           +{acertos * 10} XP
         </Text>
 
         <Botao
           titulo="Concluir"
-          cor={gabaritou ? '#DAA520' : '#8B5CF6'}
+          cor={gabaritou ? '#F4BF62' : '#348F75'}
           onPress={() => navigation.goBack()}
         />
       </View>
@@ -85,7 +93,9 @@ export default function LicaoScreen({ navigation }) {
   }
 
   const pergunta = perguntas[indice];
+  const acertou = resposta === pergunta.correta;
 
+  // Tela de perguntas
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.progresso}>
@@ -101,14 +111,21 @@ export default function LicaoScreen({ navigation }) {
         />
       </View>
 
-      <Text style={styles.titulo}>{pergunta.enunciado}</Text>
-      <Text style={styles.codigo}>{pergunta.codigo}</Text>
+      <View style={styles.cardPergunta}>
+        <Text style={styles.titulo}>
+          {pergunta.enunciado}
+        </Text>
+
+        <Text style={styles.codigo}>
+          {pergunta.codigo}
+        </Text>
+      </View>
 
       {pergunta.alternativas.map((alternativa) => (
         <Botao
           key={alternativa}
           titulo={alternativa}
-          cor={resposta === alternativa ? '#8B5CF6' : '#353044'}
+          cor={resposta === alternativa ? '#E5F5EC' : '#FFFFFF'}
           onPress={() => {
             if (!verificou) setResposta(alternativa);
           }}
@@ -116,15 +133,26 @@ export default function LicaoScreen({ navigation }) {
       ))}
 
       {verificou && (
-        <View style={styles.caixa}>
-          <Text style={{
-            color: resposta === pergunta.correta ? '#4ADE80' : '#F87171',
-            fontSize: 18,
-            fontWeight: 'bold',
-          }}>
-            {resposta === pergunta.correta
-              ? 'Resposta correta!'
-              : 'Resposta incorreta!'}
+        <View style={[
+          styles.feedback,
+          { backgroundColor: acertou ? '#E5F5EC' : '#FCEAEC' }
+        ]}>
+
+          <Image
+            source={
+              acertou
+                ? require('../assets/naja/naja_feliz.png')
+                : require('../assets/naja/naja_confusa.png')
+            }
+            style={styles.najaFeedback}
+            resizeMode="contain"
+          />
+
+          <Text style={[
+            styles.textoFeedback,
+            { color: acertou ? '#348F75' : '#D65C65' }
+          ]}>
+            {acertou ? 'Resposta correta!' : 'Resposta incorreta!'}
           </Text>
 
           <Text style={styles.explicacao}>
@@ -140,7 +168,7 @@ export default function LicaoScreen({ navigation }) {
           : 'Próxima pergunta'
         }
         onPress={continuar}
-        cor={resposta === null ? '#666' : '#8B5CF6'}
+        cor={resposta === null ? '#72CBA8' : '#348F75'}
       />
     </ScrollView>
   );
@@ -150,54 +178,99 @@ const styles = StyleSheet.create({
   container: {
     padding: 20,
     paddingBottom: 40,
+    backgroundColor: '#FFF9F1',
   },
+
   progresso: {
-    color: '#C4B5FD',
+    color: '#348F75',
+    fontSize: 14,
     marginBottom: 10,
   },
+
   barra: {
     height: 10,
-    backgroundColor: '#353044',
-    borderRadius: 10,
+    backgroundColor: '#E3E9E3',
+    borderRadius: 12,
     marginBottom: 25,
     overflow: 'hidden',
   },
+
   preenchimento: {
     height: '100%',
-    backgroundColor: '#8B5CF6',
+    backgroundColor: '#72CBA8',
   },
+
+  cardPergunta: {
+    backgroundColor: '#FFFFFF',
+    padding: 20,
+    borderRadius: 20,
+    marginBottom: 10,
+  },
+
   titulo: {
-    color: '#fff',
+    color: '#263D39',
     fontSize: 22,
     fontWeight: 'bold',
     marginBottom: 20,
+    textAlign: 'center',
   },
+
   codigo: {
-    color: '#86EFAC',
-    backgroundColor: '#262238',
+    color: '#263D39',
+    backgroundColor: '#F1F5F1',
     padding: 20,
-    borderRadius: 10,
+    borderRadius: 14,
     fontSize: 16,
   },
-  caixa: {
-    backgroundColor: '#262238',
+
+  feedback: {
     padding: 15,
-    borderRadius: 10,
+    borderRadius: 14,
     marginTop: 20,
+    alignItems: 'center',
   },
+
+  najaFeedback: {
+    width: 110,
+    height: 110,
+    marginBottom: 10,
+  },
+
+  textoFeedback: {
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+
   explicacao: {
-    color: '#fff',
+    color: '#263D39',
+    fontSize: 16,
     marginTop: 10,
+    textAlign: 'center',
   },
+
   resultado: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
+    backgroundColor: '#FFF9F1',
   },
+
+  najaResultado: {
+    width: 200,
+    height: 200,
+    marginBottom: 15,
+  },
+
+  pontuacao: {
+    color: '#263D39',
+    fontSize: 20,
+    marginBottom: 10,
+  },
+
   xp: {
-    color: '#FACC15',
     fontSize: 22,
+    fontWeight: 'bold',
     marginBottom: 15,
   },
 });

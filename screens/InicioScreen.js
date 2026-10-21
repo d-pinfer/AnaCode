@@ -1,35 +1,68 @@
-import { View, Text, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, Image, StyleSheet } from 'react-native';
 import Botao from '../components/Botao';
 
 export default function InicioScreen({ aoIniciar }) {
   return (
     <View style={styles.container}>
-      <Ionicons name="code-slash" size={65} color="#A78BFA" />
 
-      <Text style={styles.titulo}>CodeQuest</Text>
-      <Text style={styles.subtitulo}>Aprenda. Programe. Evolua.</Text>
+      <Image
+        source={require('../assets/logotipo_anacode.png')}
+        style={styles.logo}
+        resizeMode="contain"
+      />
 
-      <Botao titulo="Começar Jornada" onPress={aoIniciar} />
+      <Text style={styles.slogan}>
+        Aprenda. Programe. Evolua.
+      </Text>
+
+      <Image
+        source={require('../assets/naja/naja_feliz.png')}
+        style={styles.naja}
+        resizeMode="contain"
+      />
+
+      <Text style={styles.mensagem}>
+        Sua jornada na programação começa aqui!
+      </Text>
+
+      <Botao
+        titulo="Começar Jornada"
+        onPress={aoIniciar}
+      />
+
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    width: '100%',
     alignItems: 'center',
     padding: 20,
   },
-  titulo: {
-    color: '#fff',
-    fontSize: 32,
-    fontWeight: 'bold',
-    marginTop: 15,
+
+  logo: {
+    width: 250,
+    height: 100,
   },
-  subtitulo: {
-    color: '#C4B5FD',
+
+  slogan: {
+    color: '#348F75',
     fontSize: 16,
-    marginTop: 10,
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+
+  naja: {
+    width: 220,
+    height: 220,
+    marginBottom: 15,
+  },
+
+  mensagem: {
+    color: '#647873',
+    fontSize: 15,
+    textAlign: 'center',
     marginBottom: 15,
   },
 });

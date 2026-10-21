@@ -4,9 +4,13 @@ import { Ionicons } from '@expo/vector-icons';
 export default function CardLicao({ titulo, status, aoPressionar }) {
   const bloqueada = status === 'bloqueada';
 
-  const cor = status === 'perfeita' ? '#FFD700'
-    : status === 'concluida' ? '#4ADE80'
-    : bloqueada ? '#999' : '#C4B5FD';
+  const cor = status === 'perfeita' ? '#A87928'
+    : status === 'concluida' ? '#348F75'
+    : bloqueada ? '#647873' : '#348F75';
+
+  const fundo = status === 'perfeita' ? '#F4BF62'
+    : status === 'concluida' ? '#E5F5EC'
+    : bloqueada ? '#F1F3EF' : '#FFFFFF';
 
   const icone = status === 'perfeita' || status === 'concluida'
     ? 'checkmark-circle'
@@ -14,7 +18,10 @@ export default function CardLicao({ titulo, status, aoPressionar }) {
 
   return (
     <TouchableOpacity
-      style={[styles.card, { opacity: bloqueada ? 0.5 : 1 }]}
+      style={[
+        styles.card,
+        { backgroundColor: fundo, opacity: bloqueada ? 0.6 : 1 }
+      ]}
       onPress={aoPressionar}
       disabled={bloqueada}
       activeOpacity={0.7}
@@ -23,8 +30,11 @@ export default function CardLicao({ titulo, status, aoPressionar }) {
 
       <View style={styles.textos}>
         <Text style={styles.titulo}>{titulo}</Text>
-        <Text style={{ color: cor }}>
-          {status === 'perfeita' ? 'perfeita' : status}
+        <Text style={{ color: cor, marginTop: 4 }}>
+          {status === 'perfeita' ? 'Perfeita'
+            : status === 'concluida' ? 'Concluída'
+            : status === 'disponivel' ? 'Disponível'
+            : 'Bloqueada'}
         </Text>
       </View>
     </TouchableOpacity>
@@ -33,21 +43,21 @@ export default function CardLicao({ titulo, status, aoPressionar }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#262238',
     padding: 18,
-    borderRadius: 10,
+    borderRadius: 20,
     marginBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E5EBE5',
   },
   textos: {
     marginLeft: 15,
     flex: 1,
   },
   titulo: {
-    color: '#fff',
+    color: '#263D39',
     fontSize: 16,
     fontWeight: 'bold',
-    marginBottom: 5,
   },
 });
