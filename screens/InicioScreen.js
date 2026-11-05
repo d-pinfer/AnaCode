@@ -56,6 +56,7 @@ const styles = StyleSheet.create({
   naja: {
     width: 220,
     height: 220,
+    alignSelf: 'center',
     marginBottom: 15,
   },
 
