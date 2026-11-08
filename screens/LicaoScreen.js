@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+
 import {
-  View, Text, Image, ScrollView, StyleSheet
+  View, Text, ScrollView, Image,
+  TouchableOpacity, StyleSheet, Alert, Platform
 } from 'react-native';
 
-import Botao from '../components/Botao';
 import firebase from '../config/config';
+
+import Botao from '../components/Botao';
+import NajaMensagem from '../components/NajaMensagem';
 
 import {
   aula1, aula2, aula3, aula4, aula5, sortearQuestoes
@@ -13,142 +17,203 @@ import {
 export default function LicaoScreen({ navigation, route }) {
   const id = route.params?.licaoId || 1;
 
-  const [perguntas] = useState(() => {
-    const aulas = {
-      1: aula1,
-      2: aula2,
-      3: aula3,
-      4: aula4,
-      5: aula5
-    };
+  const aulas = [aula1, aula2, aula3, aula4, aula5];
 
-    return sortearQuestoes(aulas[id] || []);
-  });
+  const [perguntas] = useState(() =>
+    sortearQuestoes(aulas[id - 1] || [])
+  );
 
   const [indice, setIndice] = useState(0);
   const [resposta, setResposta] = useState(null);
   const [verificou, setVerificou] = useState(false);
-  const [acertos, setAcertos] = useState(0);
+  const [resultados, setResultados] = useState([]);
+  const [finalizou, setFinalizou] = useState(false);
   const [salvando, setSalvando] = useState(false);
-  const [erro, setErro] = useState('');
 
-  const finalizou = indice === perguntas.length;
-  const gabaritou = acertos === 5;
+  const bloqueio = useRef(false);
+
+  const pergunta = perguntas[indice];
+  const acertos = resultados.filter(Boolean).length;
   const aprovado = acertos >= 3;
+  const gabaritou = acertos === 5;
 
-  async function salvarResultado() {
-    const usuario = firebase.auth().currentUser;
+  // Salvar resultado no Firebase
+  async function salvar() {
+    if (bloqueio.current) return;
 
-    if (!usuario) {
-      setErro('Entre na sua conta para salvar o resultado.');
-      return;
-    }
-
+    bloqueio.current = true;
     setSalvando(true);
-    setErro('');
 
     try {
-      const referencia = firebase.database()
-        .ref('usuarios/' + usuario.uid);
+      const usuario = firebase.auth().currentUser;
 
-      const perfil = await referencia.once('value');
-
-      if (!perfil.exists()) {
-        setErro('Complete seu perfil antes de continuar.');
-        setSalvando(false);
-        return;
+      if (!usuario) {
+        throw new Error('Usuário desconectado.');
       }
 
-      const resultado = await referencia.transaction((dados) => {
-        if (!dados) return;
+      const ref = firebase.database()
+        .ref('usuarios/' + usuario.uid);
 
-        if (!dados.licoes) dados.licoes = {};
-        if (!dados.recordes) dados.recordes = {};
+      const resultado = await ref.transaction(dados => {
 
-        const anterior = dados.recordes[id] || 0;
+        // Cria um perfil básico se ele não existir.
+        // Os dados existentes nunca são substituídos.
+        if (!dados) {
+          dados = {
+            nome: usuario.displayName || 'Programador',
+            email: usuario.email || '',
+            xp: 0,
+            nivel: 1
+          };
+        }
+
+        dados.licoes = dados.licoes || {};
+        dados.recordes = dados.recordes || {};
+        dados.estatisticas = dados.estatisticas || {};
+        dados.conquistas = dados.conquistas || {};
+        dados.historico = dados.historico || {};
+
+        const e = dados.estatisticas;
+        const c = dados.conquistas;
+
+        const h = dados.historico[id] || {
+          reprovacoes: 0
+        };
+
+        // Recupera o melhor resultado anterior.
+        const statusAnterior = dados.licoes[id];
+
+        let anterior = Number(dados.recordes[id]) || 0;
+
+        if (statusAnterior === 'perfeita') {
+          anterior = Math.max(anterior, 5);
+        } else if (statusAnterior === 'concluida') {
+          anterior = Math.max(anterior, 3);
+        }
+
+        // Nunca diminui o recorde.
         const melhor = Math.max(anterior, acertos);
 
+        // Estatísticas gerais.
+        e.acertos = (Number(e.acertos) || 0) + acertos;
+        e.erros = (Number(e.erros) || 0) + (5 - acertos);
+
+        // Conquistas.
+        if (acertos === 3) {
+          c.porUmTriz = true;
+        }
+
+        if (acertos === 0) {
+          c.proposito = true;
+        }
+
+        if (aprovado && h.reprovacoes > 0) {
+          c.persistencia = true;
+        }
+
+        if (acertos === 5 && anterior >= 3 && anterior < 5) {
+          c.perfeccionista = true;
+        }
+
+        // Histórico de tentativas.
+        if (!aprovado) {
+          h.reprovacoes = (h.reprovacoes || 0) + 1;
+        }
+
+        dados.historico[id] = h;
+
+        // Salva o recorde.
         dados.recordes[id] = melhor;
 
+        // Preserva o status anterior.
         if (melhor === 5) {
           dados.licoes[id] = 'perfeita';
         } else if (melhor >= 3) {
           dados.licoes[id] = 'concluida';
-        } else {
-          dados.licoes[id] = 'disponivel';
         }
 
+        // Calcula somente a diferença de XP.
         const xpAnterior = anterior >= 3 ? anterior * 10 : 0;
         const xpNovo = melhor >= 3 ? melhor * 10 : 0;
 
-        dados.xp = (dados.xp || 0) + xpNovo - xpAnterior;
+        dados.xp = Math.max(
+          0,
+          (Number(dados.xp) || 0) + xpNovo - xpAnterior
+        );
+
         dados.nivel = Math.floor(dados.xp / 100) + 1;
 
         return dados;
       });
 
       if (!resultado.committed) {
-        throw new Error('Resultado não salvo');
+        throw new Error('O Firebase não confirmou a gravação.');
       }
 
-      setIndice(perguntas.length);
-    } catch (e) {
-      setErro('Não foi possível salvar. Tente novamente.');
-      console.log('Erro Firebase:', e);
-    }
+      setFinalizou(true);
 
-    setSalvando(false);
+    } catch (erro) {
+      console.log('ERRO AO SALVAR LIÇÃO:', erro);
+
+      const mensagem = erro.message || 'Erro desconhecido.';
+
+      if (Platform.OS === 'web') {
+        window.alert('Erro ao salvar lição: ' + mensagem);
+      } else {
+        Alert.alert('Erro ao salvar lição', mensagem);
+      }
+
+    } finally {
+      bloqueio.current = false;
+      setSalvando(false);
+    }
   }
 
-  async function continuar() {
-    if (salvando) return;
+  // Avançar pelas perguntas.
+  function continuar() {
+    if (salvando || bloqueio.current) return;
 
     if (!verificou) {
-      if (resposta === null) return;
-
-      if (resposta === perguntas[indice].correta) {
-        setAcertos(acertos + 1);
+      if (resposta === null) {
+        Alert.alert('Atenção', 'Selecione uma alternativa!');
+        return;
       }
+
+      setResultados([
+        ...resultados,
+        resposta === pergunta.correta
+      ]);
 
       setVerificou(true);
+      return;
+    }
+
+    if (indice === perguntas.length - 1) {
+      salvar();
     } else {
-      if (indice === perguntas.length - 1) {
-        await salvarResultado();
-      } else {
-        setIndice(indice + 1);
-        setResposta(null);
-        setVerificou(false);
-      }
+      setIndice(indice + 1);
+      setResposta(null);
+      setVerificou(false);
     }
   }
 
-  // Aula ainda sem questões cadastradas
-  if (perguntas.length === 0) {
+  // Verifica se existem cinco perguntas.
+  if (perguntas.length !== 5) {
     return (
       <View style={styles.resultado}>
-        <Image
-          source={require('../assets/naja/naja_professora.png')}
-          style={styles.najaResultado}
-          resizeMode="contain"
-        />
-
         <Text style={styles.titulo}>
-          Aula em preparação!
-        </Text>
-
-        <Text style={styles.texto}>
-          A Naja ainda está preparando estes exercícios.
+          Lição indisponível.
         </Text>
 
         <Botao
-          titulo="Voltar à Jornada"
+          titulo="Voltar"
           onPress={() => navigation.goBack()}
         />
       </View>
     );
   }
 
-  // Resultado final
+  // Tela de resultado.
   if (finalizou) {
     return (
       <View style={styles.resultado}>
@@ -160,87 +225,70 @@ export default function LicaoScreen({ navigation, route }) {
                 ? require('../assets/naja/naja_orgulhosa.png')
                 : require('../assets/naja/naja_decepcionada.png')
           }
-          style={styles.najaResultado}
+          style={styles.najaFinal}
           resizeMode="contain"
         />
 
         <Text style={[
           styles.titulo,
-          {
-            color: gabaritou ? '#A87928'
-              : aprovado ? '#348F75' : '#D65C65'
-          }
+          { color: gabaritou ? '#B78A35' : '#263D39' }
         ]}>
-          {gabaritou ? 'PERFEITO!'
-            : aprovado ? 'Lição concluída!'
-            : 'Quase lá!'}
+          {gabaritou
+            ? 'Lição gabaritada!'
+            : aprovado
+              ? 'Lição concluída!'
+              : 'Vamos tentar novamente?'}
         </Text>
 
-        <Text style={styles.pontuacao}>
-          {acertos} de {perguntas.length} acertos
+        <Text style={styles.texto}>
+          Você acertou {acertos} de 5 perguntas.
         </Text>
 
         <Text style={styles.texto}>
           {aprovado
-            ? 'Você desbloqueou a próxima lição!'
-            : 'Acerte pelo menos 3 questões para avançar.'}
+            ? 'Muito bem! Você pode continuar sua jornada.'
+            : 'Acerte pelo menos 3 perguntas para avançar.'}
         </Text>
 
-        <Text style={styles.xp}>
-          {aprovado ? 'Resultado aprovado!' : 'Continue praticando!'}
-        </Text>
-
-        <Botao
-          titulo={aprovado ? 'Voltar à Jornada' : 'Tentar novamente'}
-          cor={gabaritou ? '#F4BF62' : '#348F75'}
-          onPress={() => {
-            if (aprovado) {
-              navigation.goBack();
-            } else {
-              navigation.replace('Licao', { licaoId: id });
-            }
-          }}
-        />
+        <View style={styles.botaoFinal}>
+          <Botao
+            titulo={aprovado ? 'Voltar à Jornada' : 'Tentar novamente'}
+            cor={gabaritou ? '#F4BF62' : '#348F75'}
+            corTexto={gabaritou ? '#263D39' : '#FFFFFF'}
+            onPress={() => {
+              if (aprovado) {
+                navigation.goBack();
+              } else {
+                navigation.replace('Licao', { licaoId: id });
+              }
+            }}
+          />
+        </View>
       </View>
     );
   }
 
-  const pergunta = perguntas[indice];
   const acertou = resposta === pergunta.correta;
 
-  const falasAcerto = [
-    'Boa! Eu sabia que você conseguiria!',
-    'Isso! Até minhas escamas ficaram arrepiadas!',
-    'Corretíssimo! Minha aluna favorita... ou aluno!',
-    'Mandou bem! Anotei isso no meu caderninho imaginário.',
-    'Excelente! A Naja aprova!'
-  ];
-
-  const falasErro = [
-    'Ops! Essa escapou. Vamos aprender com ela!',
-    'Quase! Até eu confundo isso às vezes...',
-    'Hmm... não foi dessa vez, mas seguimos!',
-    'Errou! Mas descobrir o porquê é parte da missão.',
-    'Essa foi traiçoeira. Eu desconfiei desde o começo!'
-  ];
-
-  // Tela de perguntas
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.tela}
+      contentContainerStyle={styles.container}
+    >
       <Text style={styles.progresso}>
-        Pergunta {indice + 1} de {perguntas.length}
+        Pergunta {indice + 1} de 5
       </Text>
 
       <View style={styles.barra}>
         <View
           style={[
             styles.preenchimento,
-            { width: `${((indice + 1) / perguntas.length) * 100}%` }
+            { width: `${(indice + 1) * 20}%` }
           ]}
         />
       </View>
 
-      <View style={styles.cardPergunta}>
+      <View style={styles.card}>
         <Text style={styles.titulo}>
           {pergunta.enunciado}
         </Text>
@@ -252,170 +300,162 @@ export default function LicaoScreen({ navigation, route }) {
         )}
       </View>
 
-      {pergunta.alternativas.map((alternativa) => (
-        <Botao
-          key={alternativa}
-          titulo={alternativa}
-          cor={resposta === alternativa ? '#E5F5EC' : '#FFFFFF'}
-          onPress={() => {
-            if (!verificou) setResposta(alternativa);
-          }}
-        />
-      ))}
+      {pergunta.alternativas.map((alternativa, i) => {
+        const selecionada = resposta === alternativa;
+
+        let fundo = selecionada ? '#E5F5EC' : '#FFFFFF';
+        let borda = selecionada ? '#348F75' : '#E5EBE5';
+
+        if (verificou && alternativa === pergunta.correta) {
+          fundo = '#E5F5EC';
+          borda = '#348F75';
+        }
+
+        if (verificou && selecionada && !acertou) {
+          fundo = '#FCEAEC';
+          borda = '#D65C65';
+        }
+
+        return (
+          <TouchableOpacity
+            key={i}
+            style={[
+              styles.alternativa,
+              { backgroundColor: fundo, borderColor: borda }
+            ]}
+            disabled={verificou}
+            onPress={() => setResposta(alternativa)}
+          >
+            <Text style={styles.alternativaTexto}>
+              {alternativa}
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
 
       {verificou && (
-        <View style={[
-          styles.feedback,
-          {
-            backgroundColor: acertou ? '#E5F5EC' : '#FCEAEC'
+        <NajaMensagem
+          imagem={
+            acertou
+              ? require('../assets/naja/naja_feliz.png')
+              : require('../assets/naja/naja_confusa.png')
           }
-        ]}>
-          <Image
-            source={
-              acertou
-                ? indice % 2 === 0
-                  ? require('../assets/naja/naja_feliz.png')
-                  : require('../assets/naja/naja_chocada.png')
-                : indice % 2 === 0
-                  ? require('../assets/naja/naja_confusa.png')
-                  : require('../assets/naja/naja_desconfiada.png')
-            }
-            style={styles.najaFeedback}
-            resizeMode="contain"
-          />
+          fala={
+            acertou
+              ? 'Boa! Essa você acertou!'
+              : 'Ops! Não foi dessa vez, mas seguimos aprendendo!'
+          }
+        />
+      )}
 
-          <Text style={[
-            styles.textoFeedback,
-            { color: acertou ? '#348F75' : '#D65C65' }
-          ]}>
-            {acertou
-              ? falasAcerto[indice % falasAcerto.length]
-              : falasErro[indice % falasErro.length]}
-          </Text>
-
-          <Text style={styles.explicacao}>
+      {verificou && (
+        <View style={styles.explicacao}>
+          <Text style={styles.texto}>
             {pergunta.explicacao}
           </Text>
         </View>
       )}
 
-      {erro !== '' && (
-        <Text style={styles.erro}>{erro}</Text>
-      )}
-
       <Botao
         titulo={
-          salvando ? 'Salvando...'
-            : !verificou ? 'Verificar resposta'
-            : indice === perguntas.length - 1
-              ? 'Ver resultado'
-              : 'Próxima pergunta'
+          salvando
+            ? 'Salvando...'
+            : !verificou
+              ? 'Verificar'
+              : indice === 4
+                ? 'Ver resultado'
+                : 'Próxima pergunta'
         }
         onPress={continuar}
-        cor={resposta === null || salvando ? '#72CBA8' : '#348F75'}
+        desabilitado={salvando}
       />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  tela: {
+    flex: 1,
+    backgroundColor: '#FFF9F1'
+  },
   container: {
     padding: 20,
-    paddingBottom: 40,
-    backgroundColor: '#FFF9F1',
+    paddingBottom: 40
   },
   progresso: {
-    color: '#348F75',
     fontSize: 14,
-    marginBottom: 10,
+    fontWeight: 'bold',
+    color: '#348F75',
+    marginBottom: 10
   },
   barra: {
     height: 10,
+    borderRadius: 10,
     backgroundColor: '#E3E9E3',
-    borderRadius: 12,
     marginBottom: 25,
-    overflow: 'hidden',
+    overflow: 'hidden'
   },
   preenchimento: {
     height: '100%',
-    backgroundColor: '#72CBA8',
+    backgroundColor: '#72CBA8'
   },
-  cardPergunta: {
+  card: {
     backgroundColor: '#FFFFFF',
-    padding: 20,
     borderRadius: 20,
-    marginBottom: 10,
+    padding: 20,
+    marginBottom: 20
   },
   titulo: {
-    color: '#263D39',
     fontSize: 22,
+    color: '#263D39',
     fontWeight: 'bold',
-    marginBottom: 15,
     textAlign: 'center',
+    marginBottom: 12
   },
   codigo: {
-    backgroundColor: '#F1F5F1',
-    color: '#263D39',
-    padding: 15,
-    borderRadius: 14,
     fontSize: 16,
-  },
-  feedback: {
+    color: '#263D39',
+    backgroundColor: '#F1F5F1',
     padding: 15,
+    borderRadius: 12
+  },
+  alternativa: {
+    borderWidth: 1,
     borderRadius: 14,
-    marginTop: 20,
-    alignItems: 'center',
+    padding: 16,
+    marginBottom: 10
   },
-  najaFeedback: {
-    width: 110,
-    height: 110,
-    marginBottom: 10,
-  },
-  textoFeedback: {
-    fontSize: 18,
-    fontWeight: 'bold',
+  alternativaTexto: {
+    fontSize: 16,
+    color: '#263D39'
   },
   explicacao: {
-    color: '#263D39',
-    fontSize: 16,
-    marginTop: 10,
-    textAlign: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 15,
+    marginBottom: 15
   },
-  erro: {
-    color: '#D65C65',
-    backgroundColor: '#FCEAEC',
-    padding: 12,
-    borderRadius: 10,
-    marginTop: 15,
+  texto: {
+    fontSize: 16,
+    color: '#647873',
+    lineHeight: 24,
     textAlign: 'center',
+    marginBottom: 10
   },
   resultado: {
     flex: 1,
-    backgroundColor: '#FFF9F1',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 25,
+    backgroundColor: '#FFF9F1'
   },
-  najaResultado: {
-    width: 200,
-    height: 200,
-    marginBottom: 15,
+  najaFinal: {
+    width: 220,
+    height: 220,
+    marginBottom: 15
   },
-  pontuacao: {
-    color: '#263D39',
-    fontSize: 22,
-    marginBottom: 15,
-  },
-  texto: {
-    color: '#647873',
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 15,
-  },
-  xp: {
-    color: '#348F75',
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 15,
-  },
+  botaoFinal: {
+    width: '100%',
+    marginTop: 20
+  }
 });

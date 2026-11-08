@@ -1,26 +1,27 @@
 import { useState } from 'react';
 import {
-  View, Text, TextInput, Image,
-  TouchableOpacity, ScrollView, StyleSheet
+  View, Text, TextInput, TouchableOpacity,
+  ScrollView, Image, StyleSheet, Alert,
+  KeyboardAvoidingView, Platform
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+
 import firebase from '../config/config';
+import Botao from '../components/Botao';
 
 export default function LoginScreen() {
+  const [cadastro, setCadastro] = useState(false);
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
-  const [cadastro, setCadastro] = useState(false);
-  const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
 
-  async function continuar() {
+  async function entrar() {
     if (!email.trim() || !senha || (cadastro && !nome.trim())) {
-      setErro('Preencha todos os campos!');
+      Alert.alert('Atenção', 'Preencha todos os campos.');
       return;
     }
 
-    setErro('');
+    if (carregando) return;
     setCarregando(true);
 
     try {
@@ -28,53 +29,51 @@ export default function LoginScreen() {
         const resultado = await firebase.auth()
           .createUserWithEmailAndPassword(email.trim(), senha);
 
-        const uid = resultado.user.uid;
-
-        await firebase.database().ref('usuarios/' + uid).set({
-          nome: nome.trim(),
-          email: resultado.user.email,
-          xp: 0,
-          nivel: 1
-        });
+        await firebase.database()
+          .ref('usuarios/' + resultado.user.uid)
+          .set({
+            nome: nome.trim(),
+            email: email.trim(),
+            xp: 0,
+            nivel: 1,
+            licoes: {},
+            recordes: {},
+            estatisticas: { acertos: 0, erros: 0 },
+            conquistas: {},
+            historico: {},
+          });
 
       } else {
         await firebase.auth()
           .signInWithEmailAndPassword(email.trim(), senha);
       }
-
-    } catch (e) {
-      if (e.code === 'auth/email-already-in-use') {
-        setErro('Este e-mail já está cadastrado.');
-      } else if (e.code === 'auth/invalid-email') {
-        setErro('Digite um e-mail válido.');
-      } else if (e.code === 'auth/weak-password') {
-        setErro('Escolha uma senha mais forte.');
-      } else if (
-        e.code === 'auth/wrong-password' ||
-        e.code === 'auth/user-not-found' ||
-        e.code === 'auth/invalid-credential'
-      ) {
-        setErro('E-mail ou senha incorretos.');
-      } else if (e.code === 'PERMISSION_DENIED') {
-        setErro('Conta criada, mas não foi possível salvar o perfil.');
-      } else {
-        setErro('Não foi possível concluir a operação.');
-      }
-
-      console.log('Firebase:', e.code, e.message);
+    } catch (erro) {
+      Alert.alert('Erro', erro.message);
     }
 
     setCarregando(false);
   }
 
   return (
-    <SafeAreaView style={styles.tela}>
-      <ScrollView contentContainerStyle={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.tela}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={0}
+    >
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <Image
           source={require('../assets/logotipo_anacode.png')}
           style={styles.logo}
           resizeMode="contain"
         />
+
+        <Text style={styles.slogan}>
+          Aprenda. Programe. Evolua.
+        </Text>
 
         <Image
           source={require('../assets/naja/naja_feliz.png')}
@@ -86,15 +85,9 @@ export default function LoginScreen() {
           {cadastro ? 'Criar conta' : 'Bem-vindo de volta!'}
         </Text>
 
-        <Text style={styles.subtitulo}>
-          {cadastro
-            ? 'Comece sua jornada com a Naja!'
-            : 'Entre para continuar aprendendo.'}
-        </Text>
-
         {cadastro && (
           <TextInput
-            style={styles.campo}
+            style={styles.input}
             placeholder="Seu nome"
             placeholderTextColor="#647873"
             value={nome}
@@ -103,7 +96,7 @@ export default function LoginScreen() {
         )}
 
         <TextInput
-          style={styles.campo}
+          style={styles.input}
           placeholder="E-mail"
           placeholderTextColor="#647873"
           keyboardType="email-address"
@@ -113,7 +106,7 @@ export default function LoginScreen() {
         />
 
         <TextInput
-          style={styles.campo}
+          style={styles.input}
           placeholder="Senha"
           placeholderTextColor="#647873"
           secureTextEntry
@@ -121,36 +114,26 @@ export default function LoginScreen() {
           onChangeText={setSenha}
         />
 
-        {erro !== '' && (
-          <Text style={styles.erro}>{erro}</Text>
-        )}
+        <Botao
+          titulo={carregando
+            ? 'Aguarde...'
+            : cadastro ? 'Cadastrar' : 'Entrar'}
+          onPress={entrar}
+          desabilitado={carregando}
+        />
 
         <TouchableOpacity
-          style={styles.botao}
-          onPress={continuar}
-          disabled={carregando}
+          onPress={() => setCadastro(!cadastro)}
         >
-          <Text style={styles.textoBotao}>
-            {carregando
-              ? 'Aguarde...'
-              : cadastro ? 'Cadastrar' : 'Entrar'}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={() => {
-            setCadastro(!cadastro);
-            setErro('');
-          }}
-        >
-          <Text style={styles.link}>
+          <Text style={styles.alternar}>
             {cadastro
-              ? 'Já tenho conta — Entrar'
-              : 'Não tenho conta — Cadastrar'}
+              ? 'Já tem uma conta? Entrar'
+              : 'Não tem conta? Cadastre-se'}
           </Text>
         </TouchableOpacity>
+
       </ScrollView>
-    </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -161,68 +144,46 @@ const styles = StyleSheet.create({
   },
   container: {
     flexGrow: 1,
-    padding: 25,
     justifyContent: 'center',
-    alignItems: 'center',
+    padding: 25,
+    paddingBottom: 40,
   },
   logo: {
-    width: 230,
-    height: 80,
+    width: 240,
+    height: 90,
+    alignSelf: 'center',
+  },
+  slogan: {
+    color: '#647873',
+    textAlign: 'center',
   },
   naja: {
-    width: 150,
-    height: 150,
-    marginBottom: 15,
+    width: 155,
+    height: 155,
+    alignSelf: 'center',
+    marginVertical: 10,
   },
   titulo: {
-    color: '#263D39',
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: 'bold',
+    color: '#263D39',
+    marginBottom: 15,
     textAlign: 'center',
   },
-  subtitulo: {
-    color: '#647873',
-    fontSize: 15,
-    textAlign: 'center',
-    marginTop: 8,
-    marginBottom: 25,
-  },
-  campo: {
+  input: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#E5EBE5',
     borderWidth: 1,
+    borderColor: '#E5EBE5',
     borderRadius: 14,
     padding: 15,
+    fontSize: 16,
     marginBottom: 12,
-    width: '100%',
     color: '#263D39',
-    fontSize: 16,
   },
-  erro: {
-    backgroundColor: '#FCEAEC',
-    color: '#D65C65',
-    padding: 12,
-    borderRadius: 10,
+  alternar: {
     textAlign: 'center',
-    width: '100%',
-    marginBottom: 12,
-  },
-  botao: {
-    backgroundColor: '#348F75',
-    padding: 16,
-    borderRadius: 16,
-    width: '100%',
-    alignItems: 'center',
-  },
-  textoBotao: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-    fontSize: 16,
-  },
-  link: {
     color: '#348F75',
+    marginTop: 18,
     fontWeight: 'bold',
-    fontSize: 15,
-    marginTop: 20,
   },
 });

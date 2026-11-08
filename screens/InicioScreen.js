@@ -4,7 +4,6 @@ import Botao from '../components/Botao';
 export default function InicioScreen({ aoIniciar }) {
   return (
     <View style={styles.container}>
-
       <Image
         source={require('../assets/logotipo_anacode.png')}
         style={styles.logo}
@@ -21,49 +20,48 @@ export default function InicioScreen({ aoIniciar }) {
         resizeMode="contain"
       />
 
-      <Text style={styles.mensagem}>
-        Sua jornada na programação começa aqui!
+      <Text style={styles.descricao}>
+        Sua aventura pelo mundo da programação começa aqui!
       </Text>
 
-      <Botao
-        titulo="Começar Jornada"
-        onPress={aoIniciar}
-      />
-
+      <View style={styles.botao}>
+        <Botao
+          titulo="Continuar jornada"
+          onPress={aoIniciar}
+        />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    width: '100%',
+    flex: 1,
+    backgroundColor: '#FFF9F1',
+    justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 25,
   },
-
   logo: {
-    width: 250,
+    width: 260,
     height: 100,
   },
-
   slogan: {
-    color: '#348F75',
     fontSize: 16,
-    marginBottom: 20,
-    textAlign: 'center',
-  },
-
-  naja: {
-    width: 220,
-    height: 220,
-    alignSelf: 'center',
-    marginBottom: 15,
-  },
-
-  mensagem: {
     color: '#647873',
-    fontSize: 15,
-    textAlign: 'center',
-    marginBottom: 15,
+    marginTop: 5,
   },
+  naja: {
+    width: 260,
+    height: 260,
+    marginVertical: 25,
+  },
+  descricao: {
+    fontSize: 17,
+    color: '#263D39',
+    textAlign: 'center',
+    lineHeight: 25,
+    marginBottom: 20,
+  },
+  botao: { width: '100%' },
 });

@@ -10,7 +10,7 @@ export default function NajaMensagem({ imagem, fala }) {
       />
 
       <View style={styles.balao}>
-        <Text style={styles.fala}>{fala}</Text>
+        <Text style={styles.texto}>{fala}</Text>
       </View>
     </View>
   );
@@ -21,22 +21,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginVertical: 15,
-    width: '100%',
+    gap: 10,
   },
   naja: {
-    width: 90,
-    height: 100,
+    width: 105,
+    height: 115,
   },
   balao: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    borderColor: '#E5EBE5',
-    borderWidth: 1,
     borderRadius: 18,
     padding: 15,
-    marginLeft: 10,
+    borderWidth: 1,
+    borderColor: '#E5EBE5',
   },
-  fala: {
+  texto: {
     color: '#263D39',
     fontSize: 14,
     lineHeight: 21,
