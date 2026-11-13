@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import firebase from './config/config';
 
 import LoginScreen from './screens/LoginScreen';
-import InicioScreen from './screens/InicioScreen';
+import BibliotecaScreen from './screens/BibliotecaScreen';
 import JornadaScreen from './screens/JornadaScreen';
 import LicaoScreen from './screens/LicaoScreen';
 import PerfilScreen from './screens/PerfilScreen';
@@ -42,7 +42,7 @@ function Jornada({ navigation }) {
 
 function MenuAbas() {
   const icones = {
-    Inicio: 'home',
+    Biblioteca:'library',
     Jornada: 'map',
     Comunidade: 'people',
     Conquistas: 'trophy',
@@ -73,9 +73,8 @@ function MenuAbas() {
         })}
       >
         <Tab.Screen
-          name="Inicio"
-          component={Inicio}
-          options={{ title: 'Início' }}
+          name="Biblioteca"
+          component={BibliotecaScreen}
         />
 
         <Tab.Screen

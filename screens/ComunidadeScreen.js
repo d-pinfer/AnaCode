@@ -2,10 +2,13 @@ import { useState, useEffect } from 'react';
 
 import {
   View, Text, TextInput, TouchableOpacity,
-  ScrollView, StyleSheet, Alert, ActivityIndicator, Platform
+  ScrollView, StyleSheet, Alert,
+  ActivityIndicator, Platform
 } from 'react-native';
+
 import { Ionicons } from '@expo/vector-icons';
 
+import NajaMensagem from '../components/NajaMensagem';
 import firebase from '../config/config';
 
 export default function ComunidadeScreen() {
@@ -26,7 +29,10 @@ export default function ComunidadeScreen() {
   const usuario = firebase.auth().currentUser;
 
   useEffect(() => {
-    if (!usuario) return;
+    if (!usuario) {
+      setCarregando(false);
+      return;
+    }
 
     const refPerfil = firebase.database()
       .ref('usuarios/' + usuario.uid + '/nome');
@@ -57,7 +63,11 @@ export default function ComunidadeScreen() {
     refPublicacoes.on('value', atualizarPublicacoes, erro => {
       console.log(erro);
       setCarregando(false);
-      Alert.alert('Erro', 'Não foi possível carregar as publicações.');
+
+      Alert.alert(
+        'Erro',
+        'Não foi possível carregar as publicações.'
+      );
     });
 
     return () => {
@@ -66,6 +76,7 @@ export default function ComunidadeScreen() {
     };
   }, []);
 
+  // Cancelar criação ou edição
   function cancelar() {
     setTitulo('');
     setTexto('');
@@ -73,6 +84,7 @@ export default function ComunidadeScreen() {
     setEditando(null);
   }
 
+  // Abrir formulário
   function novaPublicacao() {
     if (criando) {
       cancelar();
@@ -84,6 +96,7 @@ export default function ComunidadeScreen() {
     }
   }
 
+  // Editar publicação
   function editar(post) {
     setTitulo(post.titulo);
     setTexto(post.texto);
@@ -91,9 +104,13 @@ export default function ComunidadeScreen() {
     setCriando(true);
   }
 
+  // Criar ou atualizar publicação
   async function salvar() {
     if (!titulo.trim() || !texto.trim()) {
-      Alert.alert('Atenção', 'Preencha o título e a descrição.');
+      Alert.alert(
+        'Atenção',
+        'Preencha o título e a descrição.'
+      );
       return;
     }
 
@@ -123,16 +140,25 @@ export default function ComunidadeScreen() {
       cancelar();
 
       if (Platform.OS !== 'web') {
-        Alert.alert('Pronto!', 'Publicação salva!');
+        Alert.alert(
+          'Pronto!',
+          'Publicação salva com sucesso!'
+        );
       }
+
     } catch (erro) {
       console.log(erro);
-      Alert.alert('Erro', 'Não foi possível salvar a publicação.');
+
+      Alert.alert(
+        'Erro',
+        'Não foi possível salvar a publicação.'
+      );
     }
 
     setSalvando(false);
   }
 
+  // Excluir publicação do Firebase
   async function excluirPublicacao(id) {
     try {
       await firebase.database()
@@ -143,25 +169,42 @@ export default function ComunidadeScreen() {
       if (aberto === id) setAberto(null);
 
       if (Platform.OS !== 'web') {
-        Alert.alert('Pronto!', 'Publicação excluída.');
+        Alert.alert(
+          'Pronto!',
+          'Publicação excluída.'
+        );
       }
+
     } catch (erro) {
       console.log(erro);
-      Alert.alert('Erro', 'Não foi possível excluir.');
+
+      Alert.alert(
+        'Erro',
+        'Não foi possível excluir.'
+      );
     }
   }
 
+  // Confirmar exclusão
   function excluir(id) {
     if (Platform.OS === 'web') {
-      if (window.confirm('Excluir esta publicação e seus comentários?')) {
+      const confirmou = window.confirm(
+        'Excluir esta publicação e seus comentários?'
+      );
+
+      if (confirmou) {
         excluirPublicacao(id);
       }
+
     } else {
       Alert.alert(
         'Excluir publicação',
         'Excluir esta publicação e todos os comentários?',
         [
-          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Cancelar',
+            style: 'cancel'
+          },
           {
             text: 'Excluir',
             style: 'destructive',
@@ -172,6 +215,7 @@ export default function ComunidadeScreen() {
     }
   }
 
+  // Mostrar ou ocultar comentários
   function abrirComentarios(id) {
     if (aberto === id) {
       setAberto(null);
@@ -182,8 +226,11 @@ export default function ComunidadeScreen() {
     setComentario('');
   }
 
+  // Enviar comentário
   async function enviarComentario(id) {
-    if (!comentario.trim() || !usuario || enviando) return;
+    if (!comentario.trim() || !usuario || enviando) {
+      return;
+    }
 
     setEnviando(true);
 
@@ -198,9 +245,14 @@ export default function ComunidadeScreen() {
         });
 
       setComentario('');
+
     } catch (erro) {
       console.log(erro);
-      Alert.alert('Erro', 'Não foi possível enviar o comentário.');
+
+      Alert.alert(
+        'Erro',
+        'Não foi possível enviar o comentário.'
+      );
     }
 
     setEnviando(false);
@@ -212,37 +264,37 @@ export default function ComunidadeScreen() {
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.titulo}>Comunidade</Text>
+      <Text style={styles.titulo}>
+        Comunidade
+      </Text>
 
       <Text style={styles.subtitulo}>
         Aprender é melhor quando estamos juntos!
       </Text>
 
-      <View style={styles.destaque}>
-        <Text style={styles.destaqueTitulo}>
-          Tem alguma dúvida?
+      {/* Naja apresentando a Comunidade */}
+      <NajaMensagem
+        imagem={require('../assets/naja/naja_feliz.png')}
+        fala="Tem alguma dúvida sobre programação? Compartilhe aqui! Outros estudantes podem ajudar... e eu prometo não fingir que sei tudo!"
+      />
+
+      {/* Botão de nova publicação */}
+      <TouchableOpacity
+        style={styles.botaoNovo}
+        onPress={novaPublicacao}
+      >
+        <Ionicons
+          name={criando ? 'close' : 'add'}
+          size={21}
+          color="#FFFFFF"
+        />
+
+        <Text style={styles.botaoNovoTexto}>
+          {criando ? 'Cancelar' : 'Nova publicação'}
         </Text>
+      </TouchableOpacity>
 
-        <Text style={styles.destaqueTexto}>
-          Compartilhe sua pergunta com outros estudantes!
-        </Text>
-
-        <TouchableOpacity
-          style={styles.botaoNovo}
-          onPress={novaPublicacao}
-        >
-          <Ionicons
-            name={criando ? 'close' : 'add'}
-            size={20}
-            color="#348F75"
-          />
-
-          <Text style={styles.botaoNovoTexto}>
-            {criando ? 'Cancelar' : 'Nova publicação'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
+      {/* Formulário */}
       {criando && (
         <View style={styles.formulario}>
           <Text style={styles.secao}>
@@ -277,16 +329,24 @@ export default function ComunidadeScreen() {
             <Text style={styles.botaoPublicarTexto}>
               {salvando
                 ? 'Salvando...'
-                : editando ? 'Salvar alterações' : 'Publicar dúvida'}
+                : editando
+                  ? 'Salvar alterações'
+                  : 'Publicar dúvida'}
             </Text>
           </TouchableOpacity>
         </View>
       )}
 
-      <Text style={styles.secao}>Publicações recentes</Text>
+      {/* Publicações */}
+      <Text style={styles.secao}>
+        Publicações recentes
+      </Text>
 
       {carregando ? (
-        <ActivityIndicator size="large" color="#348F75" />
+        <ActivityIndicator
+          size="large"
+          color="#348F75"
+        />
       ) : publicacoes.length === 0 ? (
         <View style={styles.vazio}>
           <Ionicons
@@ -299,18 +359,23 @@ export default function ComunidadeScreen() {
             Nenhuma publicação ainda!
           </Text>
 
-          <Text style={styles.subtitulo}>
+          <Text style={styles.vazioTexto}>
             Seja o primeiro a compartilhar uma dúvida.
           </Text>
         </View>
       ) : (
         publicacoes.map(post => {
           const comentarios = Object.keys(post.comentarios || {})
-            .map(id => ({ id, ...post.comentarios[id] }))
+            .map(id => ({
+              id,
+              ...post.comentarios[id]
+            }))
             .sort((a, b) => (a.data || 0) - (b.data || 0));
 
           return (
             <View key={post.id} style={styles.card}>
+
+              {/* Autor */}
               <View style={styles.autor}>
                 <View style={styles.avatar}>
                   <Ionicons
@@ -324,11 +389,12 @@ export default function ComunidadeScreen() {
                   {post.autorNome}
                 </Text>
 
+                {/* Ações do proprietário */}
                 {post.autorId === usuario?.uid && (
                   <View style={styles.acoes}>
                     <TouchableOpacity
-                      onPress={() => editar(post)}
                       style={styles.acao}
+                      onPress={() => editar(post)}
                     >
                       <Ionicons
                         name="create-outline"
@@ -338,8 +404,8 @@ export default function ComunidadeScreen() {
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      onPress={() => excluir(post.id)}
                       style={styles.acao}
+                      onPress={() => excluir(post.id)}
                     >
                       <Ionicons
                         name="trash-outline"
@@ -351,6 +417,7 @@ export default function ComunidadeScreen() {
                 )}
               </View>
 
+              {/* Conteúdo */}
               <Text style={styles.postTitulo}>
                 {post.titulo}
               </Text>
@@ -365,6 +432,7 @@ export default function ComunidadeScreen() {
                   : 'Agora'}
               </Text>
 
+              {/* Responder */}
               <TouchableOpacity
                 style={styles.botaoResponder}
                 onPress={() => abrirComentarios(post.id)}
@@ -377,11 +445,15 @@ export default function ComunidadeScreen() {
 
                 <Text style={styles.responderTexto}>
                   {aberto === post.id ? 'Ocultar' : 'Responder'}
-                  {' · '}{comentarios.length}
-                  {comentarios.length === 1 ? ' comentário' : ' comentários'}
+                  {' · '}
+                  {comentarios.length}
+                  {comentarios.length === 1
+                    ? ' comentário'
+                    : ' comentários'}
                 </Text>
               </TouchableOpacity>
 
+              {/* Área dos comentários */}
               {aberto === post.id && (
                 <View style={styles.areaComentarios}>
                   {comentarios.length === 0 ? (
@@ -390,7 +462,10 @@ export default function ComunidadeScreen() {
                     </Text>
                   ) : (
                     comentarios.map(item => (
-                      <View key={item.id} style={styles.comentario}>
+                      <View
+                        key={item.id}
+                        style={styles.comentario}
+                      >
                         <View style={styles.avatarPequeno}>
                           <Ionicons
                             name="person"
@@ -410,7 +485,8 @@ export default function ComunidadeScreen() {
 
                           <Text style={styles.data}>
                             {item.data
-                              ? new Date(item.data).toLocaleDateString('pt-BR')
+                              ? new Date(item.data)
+                                  .toLocaleDateString('pt-BR')
                               : 'Agora'}
                           </Text>
                         </View>
@@ -418,6 +494,7 @@ export default function ComunidadeScreen() {
                     ))
                   )}
 
+                  {/* Digitar comentário */}
                   <View style={styles.linhaResposta}>
                     <TextInput
                       style={styles.inputComentario}
@@ -456,63 +533,59 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFF9F1'
   },
+
   container: {
     padding: 20,
     paddingBottom: 40
   },
+
   titulo: {
     fontSize: 28,
     fontWeight: 'bold',
     color: '#263D39'
   },
+
   subtitulo: {
     fontSize: 14,
     color: '#647873',
     marginTop: 5,
     marginBottom: 20
   },
-  destaque: {
-    backgroundColor: '#348F75',
-    borderRadius: 20,
-    padding: 20,
-    marginBottom: 25
-  },
-  destaqueTitulo: {
-    fontSize: 19,
-    fontWeight: 'bold',
-    color: '#FFFFFF'
-  },
-  destaqueTexto: {
-    color: '#FFFFFF',
-    marginVertical: 10,
-    lineHeight: 21
-  },
+
   botaoNovo: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#348F75',
     borderRadius: 14,
-    padding: 13,
+    padding: 15,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
-    marginTop: 5
+    marginTop: 15,
+    marginBottom: 25
   },
+
   botaoNovoTexto: {
-    color: '#348F75',
-    fontWeight: 'bold'
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    fontSize: 15
   },
+
   formulario: {
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 18,
-    marginBottom: 25
+    marginBottom: 25,
+    borderWidth: 1,
+    borderColor: '#E5EBE5'
   },
+
   secao: {
     fontSize: 19,
     fontWeight: 'bold',
     color: '#263D39',
     marginBottom: 15
   },
+
   input: {
     backgroundColor: '#FFF9F1',
     borderWidth: 1,
@@ -523,19 +596,23 @@ const styles = StyleSheet.create({
     color: '#263D39',
     marginBottom: 12
   },
+
   inputGrande: {
     minHeight: 120
   },
+
   botaoPublicar: {
     backgroundColor: '#348F75',
     padding: 15,
     borderRadius: 14,
     alignItems: 'center'
   },
+
   botaoPublicarTexto: {
     color: '#FFFFFF',
     fontWeight: 'bold'
   },
+
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
@@ -544,12 +621,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E5EBE5'
   },
+
   autor: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
     marginBottom: 14
   },
+
   avatar: {
     backgroundColor: '#E5F5EC',
     width: 34,
@@ -558,46 +637,62 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
+
   autorNome: {
     color: '#348F75',
     fontWeight: 'bold',
     flex: 1
   },
+
   acoes: {
     flexDirection: 'row',
     gap: 12
   },
+
   acao: {
     padding: 5
   },
+
   postTitulo: {
     fontSize: 17,
     fontWeight: 'bold',
     color: '#263D39',
     marginBottom: 7
   },
+
   postTexto: {
     fontSize: 15,
     lineHeight: 23,
     color: '#647873'
   },
+
   data: {
     fontSize: 12,
     color: '#647873',
     marginTop: 12
   },
+
   vazio: {
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     padding: 30,
     alignItems: 'center'
   },
+
   vazioTitulo: {
     fontSize: 17,
     fontWeight: 'bold',
     color: '#263D39',
     marginTop: 12
   },
+
+  vazioTexto: {
+    color: '#647873',
+    fontSize: 14,
+    textAlign: 'center',
+    marginTop: 10
+  },
+
   botaoResponder: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -607,28 +702,33 @@ const styles = StyleSheet.create({
     marginTop: 15,
     paddingTop: 14
   },
+
   responderTexto: {
     color: '#348F75',
     fontWeight: 'bold',
     fontSize: 13
   },
+
   areaComentarios: {
     backgroundColor: '#F5F8F5',
     borderRadius: 14,
     padding: 12,
     marginTop: 14
   },
+
   semComentarios: {
     color: '#647873',
     fontSize: 13,
     textAlign: 'center',
     marginVertical: 12
   },
+
   comentario: {
     flexDirection: 'row',
     gap: 10,
     marginBottom: 15
   },
+
   avatarPequeno: {
     width: 28,
     height: 28,
@@ -637,24 +737,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  comentarioInfo: { flex: 1 },
+
+  comentarioInfo: {
+    flex: 1
+  },
+
   comentarioAutor: {
     color: '#348F75',
     fontWeight: 'bold',
     fontSize: 13
   },
+
   comentarioTexto: {
     color: '#263D39',
     fontSize: 14,
     lineHeight: 21,
     marginTop: 3
   },
+
   linhaResposta: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     marginTop: 8
   },
+
   inputComentario: {
     flex: 1,
     backgroundColor: '#FFFFFF',
@@ -666,6 +773,7 @@ const styles = StyleSheet.create({
     color: '#263D39',
     maxHeight: 100
   },
+
   enviar: {
     backgroundColor: '#348F75',
     borderRadius: 12,

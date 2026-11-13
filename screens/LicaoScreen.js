@@ -1,5 +1,4 @@
-import { useState, useRef } from 'react';
-
+import { useState, useRef } from 'react'; 
 import {
   View, Text, ScrollView, Image,
   TouchableOpacity, StyleSheet, Alert, Platform
