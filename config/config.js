@@ -6,13 +6,13 @@ import 'firebase/database';
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyDARtXJBElZTR-1F_XeFewxD70_zX9tbIM",
+  apiKey: "your_apiKey",
   authDomain: "anacode-2026.firebaseapp.com",
   databaseURL: "https://anacode-2026-default-rtdb.firebaseio.com",
   projectId: "anacode-2026",
   storageBucket: "anacode-2026.firebasestorage.app",
   messagingSenderId: "68306199429",
-  appId: "1:68306199429:web:ca06ddde801bfa20c21aec"
+  appId: "your_apiId"
 };
 
 // Initialize Firebase
